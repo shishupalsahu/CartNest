@@ -1,18 +1,16 @@
 
 import { useMemo, useState } from "react";
 import {
-  ArrowDownUp,
   ArrowRight,
   ArrowUpRight,
   Heart,
-  Menu,
   Search,
   ShoppingBag,
   SlidersHorizontal,
   X,
   Plus,
-  Check,
 } from "lucide-react";
+import Bag from "./pages/Bag";
 import "./App.css";
 
 const products = [
@@ -43,20 +41,24 @@ function App() {
   const [selectedSize, setSelectedSize] = useState("UK 8");
   const [search, setSearch] = useState("");
   const [wishlist, setWishlist] = useState([]);
+  const [currentPage, setCurrentPage] = useState("home");
 
   const filteredProducts = useMemo(() => {
     let result = products.filter((product) => {
       const matchesCategory =
         category === "All" || product.category === category;
+
       const matchesSearch =
         `${product.name} ${product.brand}`
           .toLowerCase()
           .includes(search.toLowerCase());
+
       return matchesCategory && matchesSearch;
     });
 
     if (sort === "low") result.sort((a, b) => a.price - b.price);
     if (sort === "high") result.sort((a, b) => b.price - a.price);
+
     if (sort === "discount") {
       result.sort(
         (a, b) =>
@@ -68,18 +70,23 @@ function App() {
     return result;
   }, [category, sort, search]);
 
-  const bagCount = bag.reduce((total, item) => total + item.quantity, 0);
+  const bagCount = bag.reduce(
+    (total, item) => total + item.quantity,
+    0
+  );
 
   const addToBag = () => {
     const existing = bag.find(
       (item) =>
-        item.id === selectedProduct.id && item.size === selectedSize
+        item.id === selectedProduct.id &&
+        item.size === selectedSize
     );
 
     if (existing) {
       setBag((current) =>
         current.map((item) =>
-          item.id === selectedProduct.id && item.size === selectedSize
+          item.id === selectedProduct.id &&
+          item.size === selectedSize
             ? { ...item, quantity: item.quantity + 1 }
             : item
         )
@@ -92,6 +99,26 @@ function App() {
     }
 
     setSelectedProduct(null);
+  };
+
+  const updateQuantity = (id, size, change) => {
+    setBag((current) =>
+      current
+        .map((item) =>
+          item.id === id && item.size === size
+            ? { ...item, quantity: item.quantity + change }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
+  };
+
+  const removeFromBag = (id, size) => {
+    setBag((current) =>
+      current.filter(
+        (item) => !(item.id === id && item.size === size)
+      )
+    );
   };
 
   const toggleWishlist = (id) => {
@@ -110,15 +137,45 @@ function App() {
       </div>
 
       <header className="navbar">
-        <a href="#" className="logo">
+        <a
+          href="#"
+          className="logo"
+          onClick={() => setCurrentPage("home")}
+        >
           cartnest<span>.</span>
         </a>
 
         <nav className="nav-links">
-          <a href="#collection">Shop all</a>
-          <a href="#collection" onClick={() => setCategory("Sneakers")}>Sneakers</a>
-          <a href="#collection" onClick={() => setCategory("Clothing")}>Clothing</a>
-          <a href="#collection" onClick={() => setCategory("Accessories")}>Accessories</a>
+          <a href="#collection" onClick={() => setCurrentPage("home")}>
+            Shop all
+          </a>
+          <a
+            href="#collection"
+            onClick={() => {
+              setCategory("Sneakers");
+              setCurrentPage("home");
+            }}
+          >
+            Sneakers
+          </a>
+          <a
+            href="#collection"
+            onClick={() => {
+              setCategory("Clothing");
+              setCurrentPage("home");
+            }}
+          >
+            Clothing
+          </a>
+          <a
+            href="#collection"
+            onClick={() => {
+              setCategory("Accessories");
+              setCurrentPage("home");
+            }}
+          >
+            Accessories
+          </a>
         </nav>
 
         <div className="nav-actions">
@@ -130,11 +187,19 @@ function App() {
               placeholder="Search products"
             />
           </label>
+
           <button className="icon-button" aria-label="Wishlist">
             <Heart size={20} />
-            {wishlist.length > 0 && <span className="count">{wishlist.length}</span>}
+            {wishlist.length > 0 && (
+              <span className="count">{wishlist.length}</span>
+            )}
           </button>
-          <button className="bag-button" aria-label="Shopping bag">
+
+          <button
+            className="bag-button"
+            aria-label="Shopping bag"
+            onClick={() => setCurrentPage("bag")}
+          >
             <ShoppingBag size={19} />
             <span>Bag</span>
             <span className="bag-count">{bagCount}</span>
@@ -142,165 +207,258 @@ function App() {
         </div>
       </header>
 
-      <main>
-        <section className="hero">
-          <div className="hero-copy">
-            <span className="eyebrow"><span className="eyebrow-dot" /> CURATED FOR THE EVERYDAY</span>
-            <h1>Find your<br />next <span>favourite.</span></h1>
-            <p>Good things, great style. Discover everyday essentials that make every day feel a little more you.</p>
-            <a href="#collection" className="hero-cta">
-              Explore collection <ArrowUpRight size={17} />
-            </a>
-            <div className="hero-note">
-              <div className="avatar-stack">
-                <span>J</span><span>A</span><span>M</span>
+      {currentPage === "bag" ? (
+        <Bag
+          bag={bag}
+          onUpdateQuantity={updateQuantity}
+          onRemove={removeFromBag}
+          onContinueShopping={() => setCurrentPage("home")}
+          formatPrice={formatPrice}
+        />
+      ) : (
+        <main>
+          <section className="hero">
+            <div className="hero-copy">
+              <span className="eyebrow">
+                <span className="eyebrow-dot" /> CURATED FOR THE EVERYDAY
+              </span>
+
+              <h1>
+                Find your<br />next <span>favourite.</span>
+              </h1>
+
+              <p>
+                Good things, great style. Discover everyday essentials
+                that make every day feel a little more you.
+              </p>
+
+              <a href="#collection" className="hero-cta">
+                Explore collection <ArrowUpRight size={17} />
+              </a>
+
+              <div className="hero-note">
+                <div className="avatar-stack">
+                  <span>J</span><span>A</span><span>M</span>
+                </div>
+                <span>Loved by 10,000+ happy shoppers</span>
               </div>
-              <span>Loved by 10,000+ happy shoppers</span>
             </div>
-          </div>
 
-          <div className="hero-image">
-            <img
-              src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1200"
-              alt="Curated fashion collection"
-            />
-            <div className="hero-image-label">
-              <span>THE NEW COLLECTION</span>
-              <strong>Less ordinary.<br />More you.</strong>
+            <div className="hero-image">
+              <img
+                src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1200"
+                alt="Curated fashion collection"
+              />
+              <div className="hero-image-label">
+                <span>THE NEW COLLECTION</span>
+                <strong>Less ordinary.<br />More you.</strong>
+              </div>
+              <div className="hero-image-index">01 / 03</div>
             </div>
-            <div className="hero-image-index">01 / 03</div>
-          </div>
-          <div className="hero-side-text">STYLE IS A WAY TO SAY WHO YOU ARE</div>
-        </section>
 
-        <section className="collection-section" id="collection">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">THE GOOD STUFF</span>
-              <h2>Shop the collection<span>.</span></h2>
-              <p>Thoughtfully picked. Made for your everyday.</p>
+            <div className="hero-side-text">
+              STYLE IS A WAY TO SAY WHO YOU ARE
             </div>
-            <span className="product-total">{filteredProducts.length.toString().padStart(2, "0")} PRODUCTS</span>
-          </div>
+          </section>
 
-          <div className="filter-toolbar">
-            <div className="category-tabs">
-              {categories.map((item) => (
-                <button
-                  key={item}
-                  className={category === item ? "category-tab active" : "category-tab"}
-                  onClick={() => setCategory(item)}
+          <section className="collection-section" id="collection">
+            <div className="section-heading">
+              <div>
+                <span className="eyebrow">THE GOOD STUFF</span>
+                <h2>Shop the collection<span>.</span></h2>
+                <p>Thoughtfully picked. Made for your everyday.</p>
+              </div>
+
+              <span className="product-total">
+                {filteredProducts.length.toString().padStart(2, "0")} PRODUCTS
+              </span>
+            </div>
+
+            <div className="filter-toolbar">
+              <div className="category-tabs">
+                {categories.map((item) => (
+                  <button
+                    key={item}
+                    className={
+                      category === item
+                        ? "category-tab active"
+                        : "category-tab"
+                    }
+                    onClick={() => setCategory(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+
+              <label className="sort-select">
+                <SlidersHorizontal size={16} />
+                <span>Sort by</span>
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
                 >
-                  {item}
+                  <option value="featured">Featured</option>
+                  <option value="low">Price: Low to high</option>
+                  <option value="high">Price: High to low</option>
+                  <option value="discount">Biggest discount</option>
+                </select>
+              </label>
+            </div>
+
+            <div className="product-grid">
+              {filteredProducts.map((product) => {
+                const discount = Math.round(
+                  ((product.mrp - product.price) / product.mrp) * 100
+                );
+
+                return (
+                  <article className="product-card" key={product.id}>
+                    <div className="product-image-wrap">
+                      <img
+                        src={product.image}
+                        alt={product.name}
+                        loading="lazy"
+                      />
+
+                      {product.tag && (
+                        <span className="product-tag">{product.tag}</span>
+                      )}
+
+                      <span className="discount-tag">
+                        {discount}% OFF
+                      </span>
+
+                      <button
+                        className={
+                          wishlist.includes(product.id)
+                            ? "wishlist-button liked"
+                            : "wishlist-button"
+                        }
+                        onClick={() => toggleWishlist(product.id)}
+                        aria-label="Toggle wishlist"
+                      >
+                        <Heart
+                          size={17}
+                          fill={
+                            wishlist.includes(product.id)
+                              ? "currentColor"
+                              : "none"
+                          }
+                        />
+                      </button>
+
+                      <button
+                        className="quick-add"
+                        onClick={() => {
+                          setSelectedProduct(product);
+                          setSelectedSize("UK 8");
+                        }}
+                      >
+                        <Plus size={17} /> Quick add
+                      </button>
+                    </div>
+
+                    <div className="product-info">
+                      <span className="product-brand">{product.brand}</span>
+                      <h3>{product.name}</h3>
+
+                      <div className="product-prices">
+                        <strong>{formatPrice(product.price)}</strong>
+                        <del>{formatPrice(product.mrp)}</del>
+                        <span>({discount}% off)</span>
+                      </div>
+
+                      <div className="product-colors">
+                        {product.colors.map((color) => (
+                          <span
+                            key={color}
+                            style={{ background: color }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+
+            {filteredProducts.length === 0 && (
+              <div className="empty-search">
+                <Search size={30} />
+                <h3>No products found</h3>
+                <p>Try another search or explore our full collection.</p>
+                <button
+                  onClick={() => {
+                    setSearch("");
+                    setCategory("All");
+                  }}
+                >
+                  Clear filters
                 </button>
-              ))}
-            </div>
+              </div>
+            )}
+          </section>
 
-            <label className="sort-select">
-              <SlidersHorizontal size={16} />
-              <span>Sort by</span>
-              <select value={sort} onChange={(e) => setSort(e.target.value)}>
-                <option value="featured">Featured</option>
-                <option value="low">Price: Low to high</option>
-                <option value="high">Price: High to low</option>
-                <option value="discount">Biggest discount</option>
-              </select>
-            </label>
-          </div>
-
-          <div className="product-grid">
-            {filteredProducts.map((product) => {
-              const discount = Math.round(
-                ((product.mrp - product.price) / product.mrp) * 100
-              );
-
-              return (
-                <article className="product-card" key={product.id}>
-                  <div className="product-image-wrap">
-                    <img src={product.image} alt={product.name} loading="lazy" />
-                    {product.tag && <span className="product-tag">{product.tag}</span>}
-                    <span className="discount-tag">{discount}% OFF</span>
-                    <button
-                      className={wishlist.includes(product.id) ? "wishlist-button liked" : "wishlist-button"}
-                      onClick={() => toggleWishlist(product.id)}
-                      aria-label="Toggle wishlist"
-                    >
-                      <Heart size={17} fill={wishlist.includes(product.id) ? "currentColor" : "none"} />
-                    </button>
-                    <button
-                      className="quick-add"
-                      onClick={() => {
-                        setSelectedProduct(product);
-                        setSelectedSize("UK 8");
-                      }}
-                    >
-                      <Plus size={17} /> Quick add
-                    </button>
-                  </div>
-                  <div className="product-info">
-                    <span className="product-brand">{product.brand}</span>
-                    <h3>{product.name}</h3>
-                    <div className="product-prices">
-                      <strong>{formatPrice(product.price)}</strong>
-                      <del>{formatPrice(product.mrp)}</del>
-                      <span>({discount}% off)</span>
-                    </div>
-                    <div className="product-colors">
-                      {product.colors.map((color) => (
-                        <span key={color} style={{ background: color }} />
-                      ))}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          {filteredProducts.length === 0 && (
-            <div className="empty-search">
-              <Search size={30} />
-              <h3>No products found</h3>
-              <p>Try another search or explore our full collection.</p>
-              <button onClick={() => { setSearch(""); setCategory("All"); }}>
-                Clear filters
-              </button>
-            </div>
-          )}
-        </section>
-
-        <section className="bottom-banner">
-          <span>GOOD STYLE. GOOD FEELING. GOOD EVERYDAY.</span>
-          <strong>Make room for better things.</strong>
-          <a href="#collection">Find your thing <ArrowRight size={16} /></a>
-        </section>
-      </main>
+          <section className="bottom-banner">
+            <span>GOOD STYLE. GOOD FEELING. GOOD EVERYDAY.</span>
+            <strong>Make room for better things.</strong>
+            <a href="#collection">
+              Find your thing <ArrowRight size={16} />
+            </a>
+          </section>
+        </main>
+      )}
 
       <footer className="footer">
-        <a href="#" className="logo">cartnest<span>.</span></a>
+        <a
+          href="#"
+          className="logo"
+          onClick={() => setCurrentPage("home")}
+        >
+          cartnest<span>.</span>
+        </a>
         <span>Made with ❤️ by Shishupal Sahu</span>
         <span>© 2026 CARTNEST. ALL RIGHTS RESERVED.</span>
       </footer>
 
       {selectedProduct && (
-        <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}>
-          <div className="size-modal" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close">
+        <div
+          className="modal-backdrop"
+          onClick={() => setSelectedProduct(null)}
+        >
+          <div
+            className="size-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="modal-close"
+              onClick={() => setSelectedProduct(null)}
+              aria-label="Close"
+            >
               <X size={20} />
             </button>
+
             <span className="eyebrow">QUICK ADD</span>
             <h3>{selectedProduct.name}</h3>
             <p>Select your size to add this product to your bag.</p>
+
             <div className="size-options">
               {["UK 6", "UK 7", "UK 8", "UK 9", "UK 10"].map((size) => (
                 <button
                   key={size}
-                  className={selectedSize === size ? "size-option selected" : "size-option"}
+                  className={
+                    selectedSize === size
+                      ? "size-option selected"
+                      : "size-option"
+                  }
                   onClick={() => setSelectedSize(size)}
                 >
                   {size}
                 </button>
               ))}
             </div>
+
             <button className="modal-add" onClick={addToBag}>
               Add to bag — {formatPrice(selectedProduct.price)}
             </button>
