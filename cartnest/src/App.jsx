@@ -9,9 +9,12 @@ import {
   SlidersHorizontal,
   X,
   Plus,
+  CheckCircle2,
+  Package,
 } from "lucide-react";
 import Bag from "./pages/Bag";
 import Coupons from "./pages/Coupons";
+import Checkout from "./pages/Checkout";
 import "./App.css";
 
 const products = [
@@ -44,11 +47,20 @@ function App() {
   const [wishlist, setWishlist] = useState([]);
   const [currentPage, setCurrentPage] = useState("home");
   const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [orderDetails, setOrderDetails] = useState(null);
 
   const subtotal = bag.reduce(
     (total, item) => total + item.price * item.quantity,
     0
   );
+
+  const shipping = subtotal === 0 || subtotal >= 999 ? 0 : 99;
+
+  const discount = appliedCoupon
+    ? Math.min(appliedCoupon.discount || 0, subtotal)
+    : 0;
+
+  const total = subtotal + shipping - discount;
 
   // Keep the coupon discount updated when the bag subtotal changes.
   useEffect(() => {
@@ -170,6 +182,31 @@ function App() {
     setAppliedCoupon(null);
   };
 
+  const handlePlaceOrder = ({ address, paymentMethod }) => {
+    const order = {
+      orderId: `CN${Date.now().toString().slice(-8)}`,
+      items: bag.map((item) => ({ ...item })),
+      address: { ...address },
+      paymentMethod,
+      couponCode: appliedCoupon?.code || null,
+      subtotal,
+      shipping,
+      discount,
+      total,
+      orderDate: new Date().toLocaleString("en-IN"),
+    };
+
+    setOrderDetails(order);
+    setBag([]);
+    setAppliedCoupon(null);
+    setCurrentPage("success");
+  };
+
+  const startShopping = () => {
+    setCurrentPage("home");
+    setOrderDetails(null);
+  };
+
   return (
     <div className="app-shell">
       <div className="announcement">
@@ -254,6 +291,7 @@ function App() {
           onUpdateQuantity={updateQuantity}
           onRemove={removeFromBag}
           onContinueShopping={() => setCurrentPage("home")}
+          onCheckout={() => setCurrentPage("checkout")}
           formatPrice={formatPrice}
           onOpenCoupons={() => setCurrentPage("coupons")}
           appliedCoupon={appliedCoupon}
@@ -267,6 +305,111 @@ function App() {
           appliedCouponCode={appliedCoupon?.code || ""}
           formatPrice={formatPrice}
         />
+      ) : currentPage === "checkout" ? (
+        <Checkout
+          bag={bag}
+          subtotal={subtotal}
+          shipping={shipping}
+          discount={discount}
+          total={total}
+          appliedCoupon={appliedCoupon}
+          formatPrice={formatPrice}
+          onBack={() => setCurrentPage("bag")}
+          onPlaceOrder={handlePlaceOrder}
+        />
+      ) : currentPage === "success" && orderDetails ? (
+        <main className="order-success-page">
+          <div className="order-success-content">
+            <CheckCircle2 size={64} strokeWidth={1.5} />
+            <span className="eyebrow">ORDER CONFIRMED</span>
+            <h1>Thank you for your order<span>!</span></h1>
+            <p>
+              Your order has been placed successfully.
+              This is a demo checkout; no real payment was processed.
+            </p>
+
+            <div className="order-number">
+              <span>ORDER NUMBER</span>
+              <strong>{orderDetails.orderId}</strong>
+            </div>
+
+            <div className="success-order-summary">
+              <div className="success-summary-heading">
+                <Package size={20} />
+                <strong>Order summary</strong>
+              </div>
+
+              {orderDetails.items.map((item) => (
+                <div
+                  className="success-order-item"
+                  key={`${item.id}-${item.size}`}
+                >
+                  <div>
+                    <strong>{item.name}</strong>
+                    <span>
+                      Size: {item.size} · Qty: {item.quantity}
+                    </span>
+                  </div>
+                  <strong>
+                    {formatPrice(item.price * item.quantity)}
+                  </strong>
+                </div>
+              ))}
+
+              <div className="success-total-row">
+                <span>Subtotal</span>
+                <span>{formatPrice(orderDetails.subtotal)}</span>
+              </div>
+
+              <div className="success-total-row">
+                <span>Shipping</span>
+                <span>
+                  {orderDetails.shipping === 0
+                    ? "FREE"
+                    : formatPrice(orderDetails.shipping)}
+                </span>
+              </div>
+
+              {orderDetails.discount > 0 && (
+                <div className="success-total-row">
+                  <span>Coupon discount</span>
+                  <span>-{formatPrice(orderDetails.discount)}</span>
+                </div>
+              )}
+
+              <div className="success-grand-total">
+                <strong>Total paid / payable</strong>
+                <strong>{formatPrice(orderDetails.total)}</strong>
+              </div>
+            </div>
+
+            <div className="success-delivery-details">
+              <strong>Delivery address</strong>
+              <p>
+                {orderDetails.address.name}<br />
+                {orderDetails.address.line1}
+                {orderDetails.address.line2
+                  ? `, ${orderDetails.address.line2}`
+                  : ""}
+                <br />
+                {orderDetails.address.city}, {orderDetails.address.state} -{" "}
+                {orderDetails.address.pincode}
+                <br />
+                Phone: {orderDetails.address.phone}
+              </p>
+              <span>
+                Payment method: {orderDetails.paymentMethod.toUpperCase()}
+              </span>
+            </div>
+
+            <button
+              className="checkout-button"
+              onClick={startShopping}
+            >
+              Continue shopping <ArrowRight size={17} />
+            </button>
+          </div>
+        </main>
       ) : (
         <main>
           <section className="hero">

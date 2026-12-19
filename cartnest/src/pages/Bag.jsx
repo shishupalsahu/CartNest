@@ -15,6 +15,7 @@ function Bag({
   onUpdateQuantity,
   onRemove,
   onContinueShopping,
+  onCheckout,
   formatPrice,
   onOpenCoupons,
   appliedCoupon,
@@ -162,7 +163,11 @@ function Bag({
                 : `Add ${formatPrice(999 - subtotal)} more for free shipping.`}
             </p>
 
-            <button className="checkout-button" disabled>
+            <button
+              className="checkout-button"
+              onClick={onCheckout}
+              disabled={bag.length === 0}
+            >
               Continue to checkout
             </button>
 
