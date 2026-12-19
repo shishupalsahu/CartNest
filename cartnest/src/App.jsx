@@ -17,6 +17,22 @@ import Coupons from "./pages/Coupons";
 import Checkout from "./pages/Checkout";
 import "./App.css";
 
+const STORAGE_KEYS = {
+  bag: "cartnest_bag",
+  wishlist: "cartnest_wishlist",
+  coupon: "cartnest_coupon",
+};
+
+const getStoredData = (key, fallback) => {
+  try {
+    const storedData = localStorage.getItem(key);
+    return storedData ? JSON.parse(storedData) : fallback;
+  } catch (error) {
+    console.error(`Unable to read ${key} from LocalStorage:`, error);
+    return fallback;
+  }
+};
+
 const products = [
   { id: 1, brand: "NIKE", name: "Air Max Pulse", category: "Sneakers", price: 4999, mrp: 6999, image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700", colors: ["#e24a3b", "#222222"], tag: "BESTSELLER" },
   { id: 2, brand: "ADIDAS", name: "Classic Street Runner", category: "Sneakers", price: 3299, mrp: 4999, image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700&sat=-100", colors: ["#d6d1c8", "#222222"], tag: "TRENDING" },
@@ -40,14 +56,62 @@ const formatPrice = (price) =>
 function App() {
   const [category, setCategory] = useState("All");
   const [sort, setSort] = useState("featured");
-  const [bag, setBag] = useState([]);
+
+  // Restore saved data when the application loads.
+  const [bag, setBag] = useState(() =>
+    getStoredData(STORAGE_KEYS.bag, [])
+  );
+
+  const [wishlist, setWishlist] = useState(() =>
+    getStoredData(STORAGE_KEYS.wishlist, [])
+  );
+
+  const [appliedCoupon, setAppliedCoupon] = useState(() =>
+    getStoredData(STORAGE_KEYS.coupon, null)
+  );
+
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedSize, setSelectedSize] = useState("UK 8");
   const [search, setSearch] = useState("");
-  const [wishlist, setWishlist] = useState([]);
   const [currentPage, setCurrentPage] = useState("home");
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [orderDetails, setOrderDetails] = useState(null);
+
+  // Save shopping bag whenever it changes.
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.bag, JSON.stringify(bag));
+    } catch (error) {
+      console.error("Unable to save shopping bag:", error);
+    }
+  }, [bag]);
+
+  // Save wishlist whenever it changes.
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEYS.wishlist,
+        JSON.stringify(wishlist)
+      );
+    } catch (error) {
+      console.error("Unable to save wishlist:", error);
+    }
+  }, [wishlist]);
+
+  // Save or remove the applied coupon.
+  useEffect(() => {
+    try {
+      if (appliedCoupon) {
+        localStorage.setItem(
+          STORAGE_KEYS.coupon,
+          JSON.stringify(appliedCoupon)
+        );
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.coupon);
+      }
+    } catch (error) {
+      console.error("Unable to save coupon:", error);
+    }
+  }, [appliedCoupon]);
 
   const subtotal = bag.reduce(
     (total, item) => total + item.price * item.quantity,
