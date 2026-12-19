@@ -94,8 +94,7 @@ CartNest/
 CartNest is a demonstration project. Checkout and payment processing are mocked. No actual payment is collected or processed.
 
 ## Screenshots
-
-Screenshots of the application will be added here.
+[Home Page](image.png)
 
 ## Author
 
