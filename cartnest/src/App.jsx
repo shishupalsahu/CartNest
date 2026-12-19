@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -11,6 +11,7 @@ import {
   Plus,
 } from "lucide-react";
 import Bag from "./pages/Bag";
+import Coupons from "./pages/Coupons";
 import "./App.css";
 
 const products = [
@@ -42,6 +43,37 @@ function App() {
   const [search, setSearch] = useState("");
   const [wishlist, setWishlist] = useState([]);
   const [currentPage, setCurrentPage] = useState("home");
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+
+  const subtotal = bag.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0
+  );
+
+  // Keep the coupon discount updated when the bag subtotal changes.
+  useEffect(() => {
+    if (!appliedCoupon) return;
+
+    if (subtotal < appliedCoupon.minOrder) {
+      setAppliedCoupon(null);
+      return;
+    }
+
+    const updatedDiscount =
+      appliedCoupon.type === "flat"
+        ? Math.min(appliedCoupon.amount, subtotal)
+        : Math.min(
+            Math.round((subtotal * appliedCoupon.amount) / 100),
+            appliedCoupon.maxDiscount ?? Infinity,
+            subtotal
+          );
+
+    if (updatedDiscount !== appliedCoupon.discount) {
+      setAppliedCoupon((current) =>
+        current ? { ...current, discount: updatedDiscount } : null
+      );
+    }
+  }, [subtotal, appliedCoupon]);
 
   const filteredProducts = useMemo(() => {
     let result = products.filter((product) => {
@@ -129,6 +161,15 @@ function App() {
     );
   };
 
+  const handleApplyCoupon = (coupon) => {
+    setAppliedCoupon(coupon);
+    setCurrentPage("bag");
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+  };
+
   return (
     <div className="app-shell">
       <div className="announcement">
@@ -213,6 +254,17 @@ function App() {
           onUpdateQuantity={updateQuantity}
           onRemove={removeFromBag}
           onContinueShopping={() => setCurrentPage("home")}
+          formatPrice={formatPrice}
+          onOpenCoupons={() => setCurrentPage("coupons")}
+          appliedCoupon={appliedCoupon}
+          onRemoveCoupon={handleRemoveCoupon}
+        />
+      ) : currentPage === "coupons" ? (
+        <Coupons
+          subtotal={subtotal}
+          onApply={handleApplyCoupon}
+          onBack={() => setCurrentPage("bag")}
+          appliedCouponCode={appliedCoupon?.code || ""}
           formatPrice={formatPrice}
         />
       ) : (

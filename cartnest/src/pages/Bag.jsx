@@ -1,14 +1,35 @@
 
-import { ArrowLeft, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Minus,
+  Plus,
+  ShoppingBag,
+  Trash2,
+  Tag,
+  X,
+  ChevronRight,
+} from "lucide-react";
 
-function Bag({ bag, onUpdateQuantity, onRemove, onContinueShopping, formatPrice }) {
+function Bag({
+  bag,
+  onUpdateQuantity,
+  onRemove,
+  onContinueShopping,
+  formatPrice,
+  onOpenCoupons,
+  appliedCoupon,
+  onRemoveCoupon,
+}) {
   const subtotal = bag.reduce(
     (total, item) => total + item.price * item.quantity,
     0
   );
 
   const shipping = subtotal === 0 || subtotal >= 999 ? 0 : 99;
-  const total = subtotal + shipping;
+  const discount = appliedCoupon
+    ? Math.min(appliedCoupon.discount || 0, subtotal)
+    : 0;
+  const total = subtotal + shipping - discount;
   const itemCount = bag.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
@@ -80,6 +101,37 @@ function Bag({ bag, onUpdateQuantity, onRemove, onContinueShopping, formatPrice 
             <span className="eyebrow">ORDER SUMMARY</span>
             <h2>Order details</h2>
 
+            <div className="coupon-section">
+              <div className="coupon-heading">
+                <Tag size={17} />
+                <strong>Coupons & Offers</strong>
+              </div>
+
+              {appliedCoupon ? (
+                <div className="applied-coupon">
+                  <div>
+                    <strong>{appliedCoupon.code}</strong>
+                    <p>Coupon applied successfully</p>
+                  </div>
+                  <button
+                    onClick={onRemoveCoupon}
+                    aria-label="Remove coupon"
+                    title="Remove coupon"
+                  >
+                    <X size={17} />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  className="apply-coupon-button"
+                  onClick={onOpenCoupons}
+                >
+                  <span>Apply a coupon code</span>
+                  <ChevronRight size={17} />
+                </button>
+              )}
+            </div>
+
             <div className="summary-row">
               <span>Subtotal</span>
               <span>{formatPrice(subtotal)}</span>
@@ -89,6 +141,13 @@ function Bag({ bag, onUpdateQuantity, onRemove, onContinueShopping, formatPrice 
               <span>Shipping</span>
               <span>{shipping === 0 ? "FREE" : formatPrice(shipping)}</span>
             </div>
+
+            {discount > 0 && (
+              <div className="summary-row coupon-discount">
+                <span>Coupon discount</span>
+                <span>-{formatPrice(discount)}</span>
+              </div>
+            )}
 
             <div className="summary-divider" />
 
